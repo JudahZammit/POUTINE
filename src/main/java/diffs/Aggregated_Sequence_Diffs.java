@@ -1,14 +1,15 @@
 package diffs;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import dso.alignment.Site_Map;
 import dso.burden.Gene_Sets;
 import dso.burden.Mask_Definitions;
 import dso.burden.Variant_Annotations;
 import dso.burden.Variant_Annotations.Annotation;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 public class Aggregated_Sequence_Diffs extends Sequence_Diffs {
 
@@ -21,7 +22,6 @@ public class Aggregated_Sequence_Diffs extends Sequence_Diffs {
   private final Mask_Definitions masks;
   private final boolean no_reference;
   private final Site_Map site_map;
-  private final String[] gene_names;
 
   public Aggregated_Sequence_Diffs(
       Sequence_Diffs base,
@@ -45,22 +45,14 @@ public class Aggregated_Sequence_Diffs extends Sequence_Diffs {
     this.node_names = base.node_names;
 
     this.num_genes = gene_sets.num_genes();
-    this.gene_names = get_gene_names(this.num_genes);
+    this.site_positions = gene_sets.positions();
+    this.site_names = gene_sets.names();
     this.root_seq = get_trivial_root_seq(num_genes);
 
     aggregate_diffs(base.diff_nodes, base.curr_alleles, base.prev_alleles);
 
     fill_curr_and_prev_alleles(this.diff_nodes);
     fill_leaf_allele_counts();
-  }
-
-  private String[] get_gene_names(int num_genes) {
-    String[] all_gene_names = new String[num_genes];
-    int i = 0;
-    for (Gene_Sets.Gene_Set gene_set : gene_sets.all()) {
-      all_gene_names[i++] = gene_set.name();
-    }
-    return all_gene_names;
   }
 
   private static char[] get_trivial_root_seq(int num_genes) {
@@ -80,7 +72,7 @@ public class Aggregated_Sequence_Diffs extends Sequence_Diffs {
   }
 
   private int[] get_var_positions(int gene) {
-    String gene_name = gene_names[gene];
+    String gene_name = site_names[gene];
     Gene_Sets.Gene_Set gene_set = gene_sets.get(gene_name);
 
     if (gene_set == null) {

@@ -50,4 +50,8 @@ public class Gene_Sets {
   public int[] positions() {
     return all().stream().mapToInt(Gene_Set::position).toArray();
   }
+
+  public String[] names() {
+    return all().stream().map(Gene_Set::name).toArray(String[]::new);
+  }
 }

@@ -5,7 +5,7 @@ import pytest
 from test_golden import SEED, TESTS, read_results
 
 DATA = TESTS / "data" / "toy_burden"
-GENES = {"geneA": "1", "geneB": "2"}
+GENES = ["geneA", "geneB"]
 
 REFERENCE_FLAGS = {"reference_variants_counted": [], "reference_variants_ignored": ["--no-reference"]}
 
@@ -37,7 +37,7 @@ def run(request, tmp_path_factory):
 
 
 def modified_count(results, gene, suffix):
-    rows = results[results["segsite_ID"] == GENES[gene]]
+    rows = results[results["name"] == gene]
     if rows.empty:
         return 0
     row = rows.iloc[0]

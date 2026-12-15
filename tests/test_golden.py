@@ -21,7 +21,7 @@ DATASETS = {
     "mtb": dict(dir="mtb-reference", fasta="mtb_maf_05.fasta", tree="mtb_maf05.newick", phenos="mtb.phenos",
                 map="mtb_maf_05.map", replicates=10000),
 }
-STRING_COLUMNS = ["segsite_ID", "allele1", "allele2", "obs_homoplasy_counts"]
+STRING_COLUMNS = ["segsite_ID", "name", "allele1", "allele2", "obs_homoplasy_counts"]
 FLOAT_COLUMNS = ["pointwise_pvalue_a1", "pointwise_pvalue_a2", "obs_binom_pvalue_a1", "obs_binom_pvalue_a2",
                  "familywise_pvalue_a1", "familywise_pvalue_a2"]
 
@@ -57,3 +57,5 @@ def assert_same_results(actual, expected):
 def test_golden(run, filename):
     name, out_dir = run
     assert_same_results(read_results(out_dir / filename), read_results(TESTS / "golden" / name / filename))
+
+

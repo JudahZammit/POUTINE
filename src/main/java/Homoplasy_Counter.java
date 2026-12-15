@@ -266,10 +266,9 @@ public class Homoplasy_Counter implements Callable<Integer> {
     // PLINK map file that contains physical positions in the order of the ped file used to create
     // input files for CFML
     Site_Map site_map = read_site_map();
-    int[] physical_poss = site_map.positions();
 
     // check for mismatch of # seg sites between ancestral genotype file and input positions file
-    check_num_seg_sites(seg_sites, physical_poss);
+    check_num_seg_sites(seg_sites, site_map.positions());
 
     HashMap<String, String> phenos = read_phenos(); // only extant phenotypes
 
@@ -278,7 +277,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
     check_sample_names(seg_sites, phenos, tree);
 
     // each node's alleles as differences from its parent (homoplasies are counted from these)
-    Sequence_Diffs seq_diffs = new Sequence_Diffs(seg_sites, tree);
+    Sequence_Diffs seq_diffs = new Sequence_Diffs(seg_sites, tree, site_map);
     seg_sites = null; // the full sequences are no longer needed, so they can be garbage collected
     System.out.printf("structures complete.%n");
 
@@ -292,11 +291,10 @@ public class Homoplasy_Counter implements Callable<Integer> {
               gene_sets,
               masks,
               Burden_Test_Options.get_no_reference());
-      physical_poss = gene_sets.positions(); // the sites are now genes
     }
 
     // homoplasy counts
-    ArrayList<Homoplasy_Events> all_events = count_all_homoplasy_events(seq_diffs, physical_poss);
+    ArrayList<Homoplasy_Events> all_events = count_all_homoplasy_events(seq_diffs);
 
     assoc(all_events, phenos);
 
@@ -1118,8 +1116,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
    *
    * <p>Process 1 seg site at a time (i.e. count homoplasy events for 1 seg site at a time).
    */
-  private ArrayList<Homoplasy_Events> count_all_homoplasy_events(
-      Sequence_Diffs seq_diffs, int[] physical_poss) {
+  private ArrayList<Homoplasy_Events> count_all_homoplasy_events(Sequence_Diffs seq_diffs) {
 
     System.out.printf(Ansi.AUTO.string("@|fg(222) %nCounting all homoplasy events . . . |@"));
 
@@ -1135,9 +1132,10 @@ public class Homoplasy_Counter implements Callable<Integer> {
 
     Set<String> leaf_names = seq_diffs.leaf_names();
 
-    for (int i = 0; i < physical_poss.length; i++) { // for (each seg site)
+    for (int i = 0; i < seq_diffs.num_sites(); i++) { // for (each seg site)
       int segsite_ID = i + 1; // this ID is 1-based, e.g. segsite_ID = 10 is the 10th segsite
-      int p = physical_poss[i];
+      int p = seq_diffs.position(i);
+      String name = seq_diffs.name(i);
 
       Map<Character, Integer> alleles = get_alleles(seq_diffs, i);
       switch (alleles.size()) {
@@ -1145,7 +1143,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
           num_bi_allelic_sites++;
           Homoplasy_Events segsite_homoplasy_events =
               identify_homoplasy_events_for_seg_site(
-                  seq_diffs, i, segsite_ID, p, alleles, leaf_names);
+                  seq_diffs, i, segsite_ID, p, name, alleles, leaf_names);
           all_events.add(segsite_homoplasy_events);
 
           break;
@@ -1258,6 +1256,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
       int site,
       int segsite_ID,
       int p,
+      String name,
       Map<Character, Integer> alleles,
       Set<String> leaf_names) {
     HashMap<String, HashSet<String>> allele1_MRCAs =
@@ -1275,7 +1274,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
     remove_non_homoplasic_mutations(allele2_MRCAs);
 
     return new Homoplasy_Events(
-        allele1_MRCAs, allele2_MRCAs, segsite_ID, p, major_minor_alleles, leaf_names);
+        allele1_MRCAs, allele2_MRCAs, segsite_ID, p, name, major_minor_alleles, leaf_names);
   }
 
   /**
@@ -4443,6 +4442,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
    */
   private class Homoplasy_Events {
     private final int segsite_ID; // Just an ID for which segsite this is.  1-based.
+    private final String name;
     // NOTE: only non-missing genotypes can be homoplasic mutations, and as such no missing geno
     // data is added to either a1 or a2 homoplasic mutation sets.
     private HashMap<String, HashSet<String>> allele1_MRCAs =
@@ -4469,7 +4469,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
 
     // corresponds to toString() cols
     private static final String COL_NAMES =
-        "segsite_ID\tphysical_pos\tallele1\tallele2\ta1_count\ta2_count\ta1_count_extant_only"
+        "segsite_ID\tname\tphysical_pos\tallele1\tallele2\ta1_count\ta2_count\ta1_count_extant_only"
             + "\ta2_count_extant_only\tobs_homoplasy_counts";
 
     // true := this segsite is covered by at least 1 recomb tract (from any sample)
@@ -4480,6 +4480,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
         HashMap<String, HashSet<String>> allele2_MRCAs,
         int segsite_ID,
         int p,
+        String name,
         HashMap<String, Character> major_minor_alleles,
         Set<String> leaf_names) {
       this.allele1 = major_minor_alleles.get("a1"); // a1 := major
@@ -4488,6 +4489,7 @@ public class Homoplasy_Counter implements Callable<Integer> {
       this.allele2_MRCAs = allele2_MRCAs;
       this.segsite_ID = segsite_ID;
       this.physical_pos = p;
+      this.name = name;
       this.a1_count = allele1_MRCAs.size();
       this.a2_count = allele2_MRCAs.size();
 
@@ -4497,6 +4499,8 @@ public class Homoplasy_Counter implements Callable<Integer> {
     @Override
     public String toString() {
       return segsite_ID
+          + "\t"
+          + name
           + "\t"
           + physical_pos
           + "\t"

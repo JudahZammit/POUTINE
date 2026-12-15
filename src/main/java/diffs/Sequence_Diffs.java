@@ -8,8 +8,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
 import org.gersteinlab.coevolution.core.data.NewickTree;
 import org.gersteinlab.coevolution.core.data.NewickTreeNode;
+
+import dso.alignment.Site_Map;
 
 public class Sequence_Diffs {
 
@@ -29,8 +32,12 @@ public class Sequence_Diffs {
   protected char[][] prev_alleles;
   protected Map<String, Integer> node_index;
   protected String[] node_names;
+  protected int[] site_positions;
+  protected String[] site_names;
 
-  public Sequence_Diffs(HashMap<String, char[]> seg_sites, NewickTree tree) {
+  public Sequence_Diffs(HashMap<String, char[]> seg_sites, NewickTree tree, Site_Map site_map) {
+    this.site_positions = site_map.positions();
+    this.site_names = site_map.names();
     parse_root(tree.getRoot(), seg_sites);
     parse_leaves(tree);
     count_leaf_alleles(seg_sites);
@@ -169,6 +176,14 @@ public class Sequence_Diffs {
 
   public int num_sites() {
     return root_seq.length;
+  }
+
+  public int position(int site) {
+    return site_positions[site];
+  }
+
+  public String name(int site) {
+    return site_names[site];
   }
 
   public HashMap<Character, Integer> leaf_allele_counts(int site) {

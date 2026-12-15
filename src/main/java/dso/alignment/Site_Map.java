@@ -3,6 +3,7 @@ package dso.alignment;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,12 +34,16 @@ public class Site_Map {
     }
   }
 
-  /** @return the absolute position of the site with this contiguous index. */
+  /**
+   * @return the absolute position of the site with this contiguous index.
+   */
   public int to_absolute(int contiguous) {
     return positions[contiguous];
   }
 
-  /** @return the contiguous index of the site at this absolute position, or -1 if there is none. */
+  /**
+   * @return the contiguous index of the site at this absolute position, or -1 if there is none.
+   */
   public int to_contiguous(int absolute) {
     return contiguous_by_absolute.getOrDefault(absolute, NO_SITE);
   }
@@ -54,5 +59,9 @@ public class Site_Map {
 
   public int[] positions() {
     return positions.clone();
+  }
+
+  public String[] names() {
+    return Arrays.stream(positions).mapToObj(String::valueOf).toArray(String[]::new);
   }
 }

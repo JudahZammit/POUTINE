@@ -6,6 +6,7 @@ site is a gene: segsite_ID is the gene's line number in the set list and physica
 """
 import subprocess
 
+import pandas as pd
 import pytest
 
 from test_golden import SEED, TESTS, assert_same_results, read_results
@@ -39,3 +40,4 @@ def out_dir(tmp_path_factory):
 @pytest.mark.parametrize("filename", ["poutine.out", "poutine.out.sorted_by_a1_maxT", "poutine.out.sorted_by_a2_maxT"])
 def test_golden_burden(out_dir, filename):
     assert_same_results(read_results(out_dir / filename), read_results(GOLDEN / filename))
+
